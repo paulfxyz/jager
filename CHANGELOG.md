@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com), versioning: [SemVer](https://semver.org).
 
-## [Unreleased]
+## [0.2.1] - 2026-11-29 ("Lingua franca")
 
 ### Site
 - The website now speaks all 31 languages in the selector, each on its own clean slug (`/de/`, `/ja/setup/`, ...), with right-to-left layout for Arabic, Urdu, Persian and Hebrew, a social image per language, and hreflang for every page. Translations were drafted with OpenRouter models from a proofread English and French source. The strings and their translations live in `i18n/site-strings.json`; corrections are welcome as pull requests.
