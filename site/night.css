@@ -374,3 +374,6 @@ html[dir=rtl] .hero .grid,html[dir=rtl] .try-grid{direction:rtl}
 html[dir=rtl] .chat,html[dir=rtl] .phone,html[dir=rtl] pre,html[dir=rtl] code,html[dir=rtl] .cd,html[dir=rtl] .hud{direction:ltr}
 html[dir=rtl] .lang-list{left:0;right:auto}
 html[dir=rtl] .tick,html[dir=rtl] .tick .tr{direction:ltr}
+/* big scripts: the hero headline must wrap between words, not inside them */
+:is(html[lang=ja],html[lang=zh],html[lang=yue],html[lang=ko],html[lang=th],html[lang=hi],html[lang=mr],html[lang=bn],html[lang=te],html[lang=ta],html[lang=gu],html[lang=pa],html[lang=ar],html[lang=ur],html[lang=fa],html[lang=he]) .hero h1{font-size:clamp(2.4rem,5.4vw,5rem);line-height:1.08}
+:is(html[lang=ja],html[lang=zh],html[lang=yue]) .hero h1 span{display:block}
