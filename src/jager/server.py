@@ -34,6 +34,7 @@ from fastapi.responses import JSONResponse
 from . import __version__
 from .config import ConfigError, Settings
 from .core import Jager
+from .intents import parse
 from .scheduler import Scheduler
 
 MAX_BODY = 1_048_576          # 1 MiB
@@ -63,8 +64,30 @@ def is_owner(sender: dict, owner_id: str) -> bool:
     owner = _ident(owner_id)
     if not owner:
         return False
+    # str() first: some platforms send numeric ids as JSON numbers, and None.lstrip() is a crash. (Audit 0.2.0.)
     candidates = (sender.get("id"), sender.get("phoneNumber"), sender.get("businessScopedUserId"), sender.get("username"))
-    return any(_ident(c) == owner for c in candidates if c)
+    return any(_ident(str(c)) == owner for c in candidates if c not in (None, ""))
+
+
+# Control words must always get through, even when the rate limit is hot: if you are drowning, "stop" still works.
+_CONTROL = {"no", "stop", "pause", "stop_rules"}
+
+
+class _Throttle:
+    """At most one log line per window, so a flood of forged requests cannot flood the diary (or the disk)."""
+
+    def __init__(self, per_s: float = 60.0):
+        self.per, self.last, self.skipped, self.lock = per_s, 0.0, 0, threading.Lock()
+
+    def tick(self) -> int | None:
+        """None = stay quiet; otherwise how many were skipped since the last line we wrote."""
+        now = time.monotonic()
+        with self.lock:
+            if self.last and now - self.last < self.per:
+                self.skipped += 1
+                return None
+            n, self.skipped, self.last = self.skipped, 0, now
+            return n
 
 
 class _RateLimiter:
@@ -88,7 +111,9 @@ def create_app(settings: Settings, jager: Jager | None = None, run_scheduler: bo
                           "Pick any long random string, put it in .env and register it with `jager webhook-setup`.")
     j = jager or Jager.from_env()
     limiter = _RateLimiter(RATE_LIMIT)
+    bad_sig_log = _Throttle()
     sched = Scheduler(j)
+    _bind_channel(j)                                   # after a restart the scheduler must still know where the owner is
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -110,11 +135,19 @@ def create_app(settings: Settings, jager: Jager | None = None, run_scheduler: bo
         declared = request.headers.get("content-length")
         if declared and declared.isdigit() and int(declared) > MAX_BODY:
             return JSONResponse({"error": "too large"}, status_code=413)
-        body = await request.body()
-        if len(body) > MAX_BODY:
-            return JSONResponse({"error": "too large"}, status_code=413)
+        # Read the body in pieces and bail out the moment it is too big. (A chunked upload has no Content-Length,
+        # and `await request.body()` would happily buffer gigabytes first. Audit 0.2.0.)
+        chunks, size = [], 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > MAX_BODY:
+                return JSONResponse({"error": "too large"}, status_code=413)
+            chunks.append(chunk)
+        body = b"".join(chunks)
         if not verify_signature(body, request.headers.get("x-zernio-signature"), settings.zernio_webhook_secret):
-            j.store.log("webhook", "bad-signature")
+            skipped = bad_sig_log.tick()                # one diary line a minute, not one per forged request
+            if skipped is not None:
+                j.store.log("webhook", "bad-signature", also_skipped=skipped)
             return JSONResponse({"error": "unauthorized"}, status_code=401)
         try:
             event = json.loads(body)
@@ -123,8 +156,10 @@ def create_app(settings: Settings, jager: Jager | None = None, run_scheduler: bo
         if not isinstance(event, dict):
             return JSONResponse({"error": "bad json"}, status_code=400)
 
-        eid = str(event.get("id") or request.headers.get("x-zernio-event-id") or "")
-        if eid and not j.store.first_time(eid):          # duplicate delivery: acknowledge, do nothing
+        # The event id lives INSIDE the signed body. No id? Fall back to a hash of the signed body, so dedupe never
+        # silently switches off (the old fallback header was unsigned, i.e. attacker-controlled).
+        eid = str(event.get("id") or "") or "body:" + hashlib.sha256(body).hexdigest()
+        if not j.store.first_time(eid):          # duplicate delivery: acknowledge, do nothing
             return {"ok": True, "duplicate": True}
         if event.get("test") or event.get("event") == "webhook.test":
             return {"ok": True}
@@ -137,8 +172,16 @@ def create_app(settings: Settings, jager: Jager | None = None, run_scheduler: bo
     return app
 
 
+_MSG_LOCK = threading.Lock()      # one message at a time: replies come back in order, "YES" cannot overtake its question
+
+
 def _on_message(j: Jager, settings: Settings, limiter: _RateLimiter, event: dict) -> None:
     """Runs in the background after we have already said 200 to Zernio."""
+    with _MSG_LOCK:
+        _on_message_locked(j, settings, limiter, event)
+
+
+def _on_message_locked(j: Jager, settings: Settings, limiter: _RateLimiter, event: dict) -> None:
     msg = event.get("message") or {}
     if msg.get("direction") != "incoming" or (event.get("metadata") or {}).get("standby"):
         return                                           # our own echo, or someone else's conversation
@@ -146,7 +189,11 @@ def _on_message(j: Jager, settings: Settings, limiter: _RateLimiter, event: dict
     if not is_owner(sender, settings.owner_id):
         j.store.log("message", "ignored-stranger", platform=msg.get("platform"), sender=_ident(str(sender.get("id")))[:12])
         return
-    if not limiter.allow():
+    if settings.owner_platform and str(msg.get("platform") or "").lower() != settings.owner_platform:
+        j.store.log("message", "ignored-platform", platform=msg.get("platform"))
+        return                                           # right id, wrong network: not the owner
+    text = (msg.get("text") or "").strip()
+    if parse(text).kind not in _CONTROL and not limiter.allow():
         j.store.log("message", "rate-limited")
         return
     account_id = (event.get("account") or {}).get("accountId") or (event.get("account") or {}).get("id") or ""
@@ -156,7 +203,6 @@ def _on_message(j: Jager, settings: Settings, limiter: _RateLimiter, event: dict
         return
     j.store.set("chat", {"account_id": account_id, "conversation_id": conv_id})   # remember where to talk to the owner
     _bind_channel(j)
-    text = (msg.get("text") or "").strip()
     if not text:
         return
     first_contact = not j.store.get("introduced", False)

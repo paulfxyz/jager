@@ -54,7 +54,8 @@ def numbers_in(text: str) -> list[int]:
     return sorted(out)
 
 
-YES = {"yes", "y", "yep", "yeah", "confirm", "do it", "ok", "oui", "o", "ouais", "confirme", "vas-y", "vas y", "go"}
+# Deliberately strict (audit 0.2.0): a casual "ok" or "go" is NOT consent to delete things. If you meant it, say yes.
+YES = {"yes", "y", "yep", "confirm", "do it", "oui", "confirme"}
 NO = {"no", "n", "nope", "cancel", "non", "annule", "abort", "nah"}   # note: "stop" is its own intent (it ends a sprint)
 
 
@@ -144,6 +145,10 @@ def from_ai(data: dict) -> Intent:
     kind = str(data.get("kind", "unknown"))
     if kind not in KINDS or kind in {"yes", "no", "jagerbomb"}:
         return Intent("unknown", source="ai")
-    nums = [int(n) for n in data.get("numbers", []) if isinstance(n, int) and 0 < n < 100][:20]
-    args = {k: v for k, v in (data.get("args") or {}).items() if isinstance(k, str) and isinstance(v, (str, int))}
+    raw_nums = data.get("numbers")
+    raw_nums = raw_nums if isinstance(raw_nums, list) else []                      # null / "3" / {} -> nothing, no crash
+    nums = [n for n in raw_nums if isinstance(n, int) and not isinstance(n, bool) and 0 < n < 100][:20]
+    raw_args = data.get("args")
+    raw_args = raw_args if isinstance(raw_args, dict) else {}
+    args = {k: v for k, v in raw_args.items() if isinstance(k, str) and isinstance(v, (str, int)) and not isinstance(v, bool)}
     return Intent(kind, nums, args, source="ai")

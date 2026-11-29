@@ -26,11 +26,13 @@ with the same methods: that is what the tests and ``jager demo`` use.
 from __future__ import annotations
 
 import random
+import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
+from urllib.parse import quote
 
 import httpx
 
@@ -66,6 +68,11 @@ class SocialAPI(Protocol):
     def hide_comment(self, comment: Comment) -> None: ...
     def delete_comment(self, comment: Comment) -> None: ...
     def send_message(self, account_id: str, conversation_id: str, text: str) -> None: ...
+
+
+def _p(segment: Any) -> str:
+    """Make an id safe to sit inside a URL path. An id with a slash or '..' must not walk to another endpoint."""
+    return quote(str(segment), safe="")
 
 
 def _dt(value: Any) -> datetime:
@@ -119,15 +126,18 @@ class ZernioClient:
         sleep: Callable[[float], None] = time.sleep,
         transport: httpx.BaseTransport | None = None,
     ):
+        from . import __version__  # imported late: the package __init__ imports this module
         self._http = httpx.Client(
             base_url=base_url,
             timeout=timeout,
-            headers={"Authorization": f"Bearer {api_key}", "User-Agent": "jager/0.1 (+https://jager.social)"},
+            headers={"Authorization": f"Bearer {api_key}", "User-Agent": f"jager/{__version__} (+https://jager.social)"},
             transport=transport,
         )
         self.max_retries, self.cache_ttl, self.pace_s, self._sleep = max_retries, cache_ttl, pace_s, sleep
         self._cache: dict[str, tuple[float, Any]] = {}
         self._last_write = 0.0
+        # The webhook thread and the scheduler thread share this client, so shared state sits behind a lock.
+        self._mu = threading.RLock()
 
     def close(self) -> None:
         self._http.close()
@@ -137,7 +147,8 @@ class ZernioClient:
         """One HTTP call with retries, pacing, idempotency and error translation."""
         headers = {"Idempotency-Key": str(uuid.uuid4())} if write else {}   # same key reused on retries below
         if write and self.pace_s:                                            # be polite to the networks
-            wait = self.pace_s - (time.monotonic() - self._last_write)
+            with self._mu:
+                wait = self.pace_s - (time.monotonic() - self._last_write)
             if wait > 0:
                 self._sleep(wait)
         last: Exception | None = None
@@ -146,13 +157,22 @@ class ZernioClient:
                 r = self._http.request(method, path, params=params, json=json, headers=headers)
             except (httpx.TransportError, httpx.TimeoutException) as exc:   # network hiccup: retry
                 last = ZernioError(f"network error: {exc}", status=599)
-                self._backoff(attempt, None)
+                if attempt < self.max_retries:                               # no pointless nap after the last try
+                    self._backoff(attempt, None)
                 continue
             if r.status_code < 400:
                 if write:
-                    self._last_write = time.monotonic()
-                    self._cache.clear()                                      # world changed: forget what we knew
-                return r.json() if r.content else {}
+                    with self._mu:
+                        self._last_write = time.monotonic()
+                        self._cache.clear()                                  # world changed: forget what we knew
+                if not r.content:
+                    return {}
+                try:
+                    return r.json()
+                except ValueError:
+                    if write:
+                        return {}                                            # the write itself succeeded (2xx)
+                    raise ZernioError("Zernio sent a success status with a body that is not JSON", r.status_code) from None
             err = self._to_error(r)
             if not err.retryable or attempt == self.max_retries:
                 raise err
@@ -182,11 +202,18 @@ class ZernioClient:
     def _get(self, path: str, params: dict | None = None) -> Any:
         """Cached GET. The cache key includes params; entries expire after ``cache_ttl`` seconds."""
         key = path + "?" + "&".join(f"{k}={v}" for k, v in sorted((params or {}).items()))
-        hit = self._cache.get(key)
-        if hit and time.monotonic() - hit[0] < self.cache_ttl:
-            return hit[1]
+        with self._mu:
+            hit = self._cache.get(key)
+            if hit and time.monotonic() - hit[0] < self.cache_ttl:
+                return hit[1]
         data = self._request("GET", path, params=params)
-        self._cache[key] = (time.monotonic(), data)
+        with self._mu:
+            now = time.monotonic()
+            if len(self._cache) >= 128:                      # bounded: drop expired entries, then the oldest
+                self._cache = {k: v for k, v in self._cache.items() if now - v[0] < self.cache_ttl}
+                while len(self._cache) >= 128:
+                    self._cache.pop(next(iter(self._cache)))
+            self._cache[key] = (now, data)
         return data
 
     # -------------------------------------------------------------- reading
@@ -203,19 +230,26 @@ class ZernioClient:
         page that reaches back past ``since``. On X every page is billed, so this matters.
         """
         out: list[Post] = []
-        cursor = None
-        while len(out) < limit:
+        cursor, seen_cursors = None, set()
+        for _page in range(10):                              # hard ceiling: a stuck cursor can never spin forever
+            if len(out) >= limit:
+                break
             params = {"limit": min(limit, 100)}
             if cursor:
                 params["cursor"] = cursor
-            data = self._get(f"/accounts/{account.id}/posts", params)
+            data = self._get(f"/accounts/{_p(account.id)}/posts", params)
             rows = _rows(data, "posts")
-            done = False
+            if not rows:
+                break
+            dates = []
             for r in rows:
-                created = _dt(_first(r, "publishedAt", "createdTime", "createdAt", "date", "timestamp"))
+                raw = _first(r, "publishedAt", "createdTime", "createdAt", "date", "timestamp")
+                if not raw:
+                    continue                                  # undated: unknown is NOT "ancient", and must not end the page
+                created = _dt(raw)
+                dates.append(created)
                 if created < since:
-                    done = True
-                    break
+                    continue                                  # an old PINNED post at the top must not hide newer ones
                 pid = str(_first(r, "id", "_id", "postId"))
                 if pid:
                     out.append(Post(pid, account.id, account.platform,
@@ -223,8 +257,10 @@ class ZernioClient:
                                     str(_first(r, "url", "permalink", "platformPostUrl"))))
             pg = data.get("pagination", {}) if isinstance(data, dict) else {}
             cursor = pg.get("nextCursor")
-            if done or not pg.get("hasMore") or not cursor:
+            reached_past = bool(dates) and dates[-1] < since   # newest-first: the page's tail is older than the window
+            if reached_past or not pg.get("hasMore") or not cursor or cursor in seen_cursors:
                 break
+            seen_cursors.add(cursor)
         return out[:limit]
 
     def commented_posts(self, since: datetime, limit: int = 20) -> list[dict]:
@@ -234,7 +270,7 @@ class ZernioClient:
                  "count": int(_first(r, "commentCount", default=0) or 0)} for r in _rows(data, "data")]
 
     def comments(self, post_id: str, account_id: str, platform: str, limit: int = 50) -> list[Comment]:
-        data = self._get(f"/inbox/comments/{post_id}", {"accountId": account_id, "limit": limit})
+        data = self._get(f"/inbox/comments/{_p(post_id)}", {"accountId": account_id, "limit": limit})
         out = []
         for r in _rows(data, "comments"):
             cid = str(_first(r, "id", "_id"))
@@ -254,24 +290,24 @@ class ZernioClient:
     # -------------------------------------------------------------- writing
     def delete_post(self, post: Post) -> None:
         """Unpublish: delete the post from the platform. (Instagram, TikTok, Snapchat refuse, see capabilities.py)"""
-        self._request("POST", f"/posts/{post.id}/unpublish", write=True,
+        self._request("POST", f"/posts/{_p(post.id)}/unpublish", write=True,
                       json={"platform": post.platform, "accountId": post.account_id})
 
     def reply(self, comment: Comment, message: str) -> None:
-        self._request("POST", f"/inbox/comments/{comment.post_id}", write=True,
+        self._request("POST", f"/inbox/comments/{_p(comment.post_id)}", write=True,
                       json={"accountId": comment.account_id, "commentId": comment.id, "message": message})
 
     def hide_comment(self, comment: Comment) -> None:
-        self._request("POST", f"/inbox/comments/{comment.post_id}/{comment.id}/hide", write=True,
+        self._request("POST", f"/inbox/comments/{_p(comment.post_id)}/{_p(comment.id)}/hide", write=True,
                       json={"accountId": comment.account_id})
 
     def delete_comment(self, comment: Comment) -> None:
-        self._request("DELETE", f"/inbox/comments/{comment.post_id}", write=True,
+        self._request("DELETE", f"/inbox/comments/{_p(comment.post_id)}", write=True,
                       params={"accountId": comment.account_id, "commentId": comment.id})
 
     def send_message(self, account_id: str, conversation_id: str, text: str) -> None:
         # WhatsApp rejects bursts to one recipient (~10/min), so chat replies are kept short and few.
-        self._request("POST", f"/inbox/conversations/{conversation_id}/messages", write=True,
+        self._request("POST", f"/inbox/conversations/{_p(conversation_id)}/messages", write=True,
                       json={"accountId": account_id, "message": text})
 
     # ------------------------------------------------------------ one-offs
@@ -291,17 +327,21 @@ def window(days: int = 7) -> datetime:
     return datetime.now(UTC) - timedelta(days=days)
 
 
-def iter_posts(api: SocialAPI, since: datetime, per_account: int = 30) -> Iterator[Post]:
+def iter_posts(api: SocialAPI, since: datetime, per_account: int = 30, errors: list | None = None) -> Iterator[Post]:
     """Yield posts from every account that is able to have them, newest first overall.
 
-    One failing account (expired token, rate limit) must not ruin the recap for the others,
-    so errors are swallowed per account and surfaced via the ``errors`` attribute when asked.
+    One failing account (expired token, rate limit) must not ruin the recap for the others, so errors are
+    skipped per account. Pass a list as ``errors`` and every failure is appended to it as ``(account, exc)``,
+    so the caller can tell "nothing to clean" from "the network is on fire". (Audit 0.2.0: the docstring
+    promised this, the code did not do it.)
     """
     posts: list[Post] = []
     for acc in api.accounts():
         try:
             posts.extend(api.posts(acc, since, per_account))
-        except ZernioError:
+        except ZernioError as exc:
+            if errors is not None:
+                errors.append((acc, exc))
             continue
     posts.sort(key=lambda p: p.created, reverse=True)
     yield from posts

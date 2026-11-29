@@ -27,7 +27,20 @@ class ConfigError(RuntimeError):
 def _bool(value: str | None, default: bool) -> bool:
     if value is None or value == "":
         return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
+    v = value.strip().lower()
+    if v in {"1", "true", "yes", "on"}:
+        return True
+    if v in {"0", "false", "no", "off"}:
+        return False
+    # Unknown spelling (hello "flase"): refuse to guess. A typo must never flip a safety switch. (Audit 0.2.0.)
+    raise ConfigError(f"Expected true/false (or 1/0, yes/no, on/off), got {value!r}")
+
+
+def _int(value: str | None, default: int) -> int:
+    try:
+        return int(value) if value not in (None, "") else default
+    except ValueError as exc:
+        raise ConfigError(f"Expected a whole number, got {value!r}") from exc
 
 
 def _float(value: str | None, default: float) -> float:
@@ -46,7 +59,8 @@ class Settings:
     zernio_webhook_secret: str = ""       # used to verify incoming webhooks
 
     # --- who and where ------------------------------------------------------
-    owner_id: str = ""                    # phone number, Telegram id or username
+    owner_id: str = ""                    # phone number or numeric Telegram id (usernames can be re-registered)
+    owner_platform: str = ""              # optional: only accept the owner on this platform (e.g. telegram)
     channel: str = "telegram"             # telegram | whatsapp (informational)
     timezone: str = "UTC"
     language: str = "en"                  # en | fr
@@ -84,6 +98,7 @@ class Settings:
             runware_api_key=e.get("RUNWARE_API_KEY", ""),
             zernio_webhook_secret=e.get("ZERNIO_WEBHOOK_SECRET", ""),
             owner_id=e.get("JAGER_OWNER_ID", ""),
+            owner_platform=e.get("JAGER_OWNER_PLATFORM", "").strip().lower(),
             channel=e.get("JAGER_CHANNEL", "telegram").lower(),
             timezone=e.get("JAGER_TIMEZONE", "UTC"),
             language=e.get("JAGER_LANGUAGE", "en").lower()[:2],
@@ -95,7 +110,7 @@ class Settings:
             recap=e.get("JAGER_RECAP", "sunday 10:00"),
             base_url=e.get("ZERNIO_BASE_URL", "https://zernio.com/api/v1").rstrip("/"),
             db_path=e.get("JAGER_DB", "data/jager.db"),
-            port=int(e.get("PORT", "8080")),
+            port=_int(e.get("PORT"), 8080),
             host=e.get("JAGER_HOST", "127.0.0.1"),
         )
         s.validate()
@@ -157,6 +172,8 @@ def parse_quiet(text: str) -> tuple[int, int] | None:
         raise ConfigError(f"JAGER_QUIET_HOURS must look like '23:00-08:00', got {text!r}")
     a = int(m.group(1)) * 60 + int(m.group(2))
     b = int(m.group(3)) * 60 + int(m.group(4))
+    if not (0 <= int(m.group(1)) < 24 and 0 <= int(m.group(3)) < 24 and int(m.group(2)) < 60 and int(m.group(4)) < 60):
+        raise ConfigError(f"JAGER_QUIET_HOURS has an impossible time: {text!r}")
     return a, b
 
 

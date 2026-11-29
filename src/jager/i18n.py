@@ -109,6 +109,8 @@ S: dict[str, dict[str, str | tuple[str, ...]]] = {
     # ----------------------------------------------------------------- rules
     "rule_on": {"en": "Rule on. I'll keep an eye out. Say \"stop rules\" to end it.", "fr": "Règle activée. Je surveille. Dis \"stop règles\" pour l'arrêter."},
     "rule_nothing": {"en": "I cannot delete anything on your connected accounts, so there is nothing to automate.", "fr": "Je ne peux rien supprimer sur tes comptes connectés, donc rien à automatiser."},
+    "rule_gave_up": {"en": "A timed delete failed three times and I have stopped trying on that post ({why}). Check it by hand.", "fr": "Une suppression programmée a échoué trois fois, j'arrête d'insister sur cette publication ({why}). Vérifie à la main."},
+    "ai_needs_clear": {"en": "I think you meant that, but I only send, hide or edit on a clear command. Say send, hide, edit <text> or skip.", "fr": "Je crois que tu voulais ça, mais je n'envoie, ne masque ni ne modifie que sur ordre clair. Dis send, hide, edit <texte> ou skip."},
     "rule_ran": {"en": "Rule ran: {n} post(s) deleted after their timer.", "fr": "Règle exécutée : {n} publication(s) supprimée(s) après leur minuteur."},
     "rules_stopped": {"en": "Stopped {n} rule(s). The night is yours again.", "fr": "{n} règle(s) arrêtée(s). La nuit t'appartient de nouveau."},
     # -------------------------------------------------------------- comments

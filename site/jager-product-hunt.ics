@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Jager//Product Hunt launch//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:jager-ph-20261202@jager.social
+DTSTAMP:20261129T120000Z
+DTSTART:20261202T100000Z
+DTEND:20261202T110000Z
+SUMMARY:Jager launches on Product Hunt
+DESCRIPTION:Come and upvote Jager. Then go delete that post from last night. https://jager.social/
+URL:https://jager.social/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Jager launches in 15 minutes
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -7,6 +7,7 @@ Everything is an environment variable (with Docker: the `.env` file). Defaults a
 | `ZERNIO_API_KEY` | | **Required.** Your Zernio key. |
 | `ZERNIO_WEBHOOK_SECRET` | | **Required for `jager serve`.** Signs and verifies webhooks. Server refuses to start without it. |
 | `JAGER_OWNER_ID` | | Who may command Jager: phone, Telegram id or username. Empty means nobody (fail closed). |
+| `JAGER_OWNER_PLATFORM` | | Optional: only accept the owner on this network (e.g. `telegram`). Prevents the same id on another network from matching. |
 | `OPENROUTER_API_KEY` | | Optional AI brain. Without it Jager uses rules only. |
 | `OPENROUTER_MODEL` | `openai/gpt-4o-mini` | Primary model (cheap, JSON-capable). |
 | `JAGER_FALLBACK_MODELS` | `google/gemini-2.0-flash-001` | Comma-separated. Tried in order if the primary is down. Use a different provider. |

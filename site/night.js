@@ -36,10 +36,13 @@
   /* Product Hunt countdown */
   const cds = $$('[data-cd]');
   if (cds.length) {
-    const target = Date.UTC(2026, 11, 3, 8, 1, 0)   /* Product Hunt day starts 00:01 Pacific = 08:01 UTC */;
+    const target = Date.UTC(2026, 11, 2, 10, 0, 0)   /* Product Hunt launch: Wed 2 Dec 2026, 10:00 GMT (= UTC in winter) */;
     const tick = () => { const d = Math.max(0, target - Date.now()); const v = [Math.floor(d / 864e5), Math.floor(d / 36e5) % 24, Math.floor(d / 6e4) % 60, Math.floor(d / 1e3) % 60];
       cds.forEach(c => $$('[data-u]', c).forEach((el, i) => el.textContent = String(v[i]).padStart(2, '0'))); };
     tick(); setInterval(tick, 1000);
+    /* show the launch time in the visitor's own timezone, and a "we are live" end state */
+    $$('[data-local]').forEach(el => { try { el.textContent = el.dataset.pre + ': ' + new Intl.DateTimeFormat(document.documentElement.lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date(target)); } catch (e) { /* old browser: stay quiet */ } });
+    if (Date.now() >= target) cds.forEach(c => { c.innerHTML = '<a class="btn" href="https://www.producthunt.com/" rel="noopener">' + T('Live on Product Hunt. Come upvote.', 'En ligne sur Product Hunt. Viens voter.') + '</a>'; });
   }
 
   /* drunk text */

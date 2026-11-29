@@ -354,3 +354,4 @@ html:not(.no-drunk) .drunk:not(.sober):hover{filter:blur(2.5px)}
 .cks{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
 .ck{font-family:var(--f-m);font-size:.6rem;text-transform:uppercase;border:2px solid var(--ink);border-radius:99px;padding:.15em .55em;background:#fff;color:var(--ink)}
 .ck.y{background:#d8ffb0}.ck.n{background:#ffd3e6}
+.skip{position:absolute;left:-999px;top:8px;z-index:100;background:#e4ff3a;color:#07061a;padding:8px 14px;border-radius:8px;font-weight:700}.skip:focus{left:8px}

@@ -12,8 +12,8 @@ Give this file to an orchestrator agent (Claude Code, Codex, Perplexity Computer
 - Home: https://jager.social. Sister project of Iris (https://iris.online) and Digital Spot (https://digital.spot).
 - Operator and copyright holder: **Enki Ltd**, company number 2067348138, 14 Antim I Street, fl. 1 & 2, Sofia, Bulgaria, contact ask@jager.social.
 - Licence: MIT. There is no signup, no login, no pricing, no hosted backend and no "coming soon". The user runs Jager themselves.
-- Every call to action points to the GitHub profile https://github.com/paulfxyz (the repo link is a placeholder until the repo is public).
-- Launch: Product Hunt on **Thursday 3 December 2026** (Product Hunt days start at 00:01 Pacific, which is 08:01 UTC). Product Hunt links go to https://www.producthunt.com until a launch page exists.
+- Every call to action points to the public repo https://github.com/paulfxyz/jager.
+- Launch: Product Hunt on **Wednesday 2 December 2026 at 10:00 GMT**. Product Hunt links go to https://www.producthunt.com until a launch page exists.
 
 The user brings three keys:
 
@@ -150,7 +150,7 @@ Bold, different, neo-brutalist, nocturnal. The page is one night, from 21:00 to 
 ### 4.2 Pages and sections (home, in order)
 
 1. **Nav:** logo "jager." with a pink dot, links What is it, The night, Try it, Setup, FAQ; language dropdown; MIT badge; acid GitHub button. Mobile: burger menu; the language list becomes a fixed full-width sheet.
-2. **Hero:** badges (Free, MIT licence, "0 servers of ours"); headline "POST DRUNK. WAKE UP *clean.*"; blurred subline (free open-source buddy in WhatsApp or Telegram); buttons "View on GitHub" and "What is this?"; a Product Hunt pill with a live countdown to Thursday 3 December 2026; tilted phone with a WhatsApp/Telegram skinned chat that plays a short scripted conversation; a rotating MIT sticker.
+2. **Hero:** badges (Free, MIT licence, "0 servers of ours"); headline "POST DRUNK. WAKE UP *clean.*"; blurred subline (free open-source buddy in WhatsApp or Telegram); buttons "View on GitHub" and "What is this?"; a Product Hunt pill with a live countdown to Wednesday 2 December 2026, 10:00 GMT; tilted phone with a WhatsApp/Telegram skinned chat that plays a short scripted conversation; a rotating MIT sticker.
 3. **Ticker:** Free, MIT licensed, Bring your own keys, WhatsApp, Telegram, Weekly sprints, No signup, Open source.
 4. **What is Jager?** (cream): one-paragraph explainer; three problem cards (the 2 AM post, the comment pile-up, the archive anxiety); who it is for chips (Creators, Founders, Community managers, Job seekers, Night owls); a "never" list (never posts for you, never deletes without a sprint or your OK, never sees your passwords, never stores your data on our servers); comparison table Jager vs a social dashboard (where you use it, deleting, comments, who runs it, price).
 5. **One night with Jager** (story): sticky phone beside four chapters timed 21:00, 23:30, 02:00, 09:00 (plug in the keys, start a night sprint, go be a menace, the morning recap). Each chapter has a replay button and a "More details" disclosure. WhatsApp/Telegram preview toggle.
@@ -158,7 +158,7 @@ Bold, different, neo-brutalist, nocturnal. The page is one night, from 21:00 to 
 7. **Platforms** (dark): "Twelve networks. One buddy." Five pills (Recap, Delete, Hide comments, Draft replies, Timers) and 12 cards with each network's icon and a one-line joke. A small note: what Jager can do on each network depends on what that network lets Zernio do, and Jager says so in chat when something is not possible.
 8. **The stack** (cream): "Three keys. That's the product." Cards for Zernio, OpenRouter, Runware (optional); flow diagram Your accounts, Zernio, Jager, OpenRouter/Runware; row of platform logos.
 9. **Make it yours** (pink): "Not just a repo. A kit." Three cards: clone and run (Docker), import in Python (snippet), prompt your agents (download button for `jager-build-prompt.md`). A "Runs on" row: laptop, Raspberry Pi, small VPS, any Docker host, your own agent stack.
-10. **Product Hunt launch** (dark): "Thursday the 3rd. Mark it." Big countdown (days, hours, minutes, seconds, ticking every second), a three-step timeline (Now: open source, MIT, public repo; Thu 3 Dec 2026: Product Hunt launch; After: your sprints, your translations, your pull requests), buttons GitHub and Product Hunt.
+10. **Product Hunt launch** (dark): "Wednesday the 2nd. Mark it." Big countdown (days, hours, minutes, seconds, ticking every second), a three-step timeline (Now: open source, MIT, public repo; Wed 2 Dec 2026: Product Hunt launch; After: your sprints, your translations, your pull requests), buttons GitHub and Product Hunt.
 11. **MIT / take it:** outlined "MIT" word, "Take it. Change it. Ship it.", a terminal card (`git clone`, `cp .env.example .env`, `docker compose up -d`), a line that English and French are available and 28 more languages are waiting.
 12. **FAQ** (cream, `details` elements): is it really free, how do I connect accounts, can I use it in my own stack, when do you launch, chat vs dashboard, what the AI sees, which languages, safety of deletes, which platforms.
 13. **Closer:** "Sober up, *cyber.*" with GitHub button.
@@ -176,7 +176,7 @@ Bold, different, neo-brutalist, nocturnal. The page is one night, from 21:00 to 
 
 ### 4.4 Files and SEO
 
-`index.html`, `setup.html`, `fr/index.html`, `fr/setup.html`, `404.html`, `night.css`, `night.js`, `chat.js`, `fonts.css`, `favicon.svg`, `og.png` (1200x630, "free, open source, MIT, jager.social"), `robots.txt`, `sitemap.xml` (all four pages), `.htaccess` (redirect retired pages such as login, signup, pricing, platforms, channels, how, faq, terms, privacy, cookies, gdpr to the home page), `jager-build-prompt.md`, `assets/fonts`, `assets/icons` (platform icons plus GitHub, WhatsApp, Telegram). Do not publish internal specs or build scripts on the web root. Footer facts and the MIT notice replace separate legal pages.
+clean slugs with hidden `index.html` (`/`, `/setup/`, `/fr/`, `/fr/setup/` served from folder `index.html` files, absolute asset paths, `.htaccess` 301s the old `.html` URLs), `404.html`, `night.css`, `night.js`, `chat.js`, `fonts.css`, `favicon.svg`, `og-en.png` and `og-fr.png` (1200x630, one per language, with the launch date), apple-touch-icon and PNG icons, `site.webmanifest`, `.well-known/security.txt`, `humans.txt`, a launch `.ics` calendar file, JSON-LD on the home pages, `robots.txt`, `sitemap.xml` (all four pages), `.htaccess` (redirect retired pages such as login, signup, pricing, platforms, channels, how, faq, terms, privacy, cookies, gdpr to the home page), `jager-build-prompt.md`, `assets/fonts`, `assets/icons` (platform icons plus GitHub, WhatsApp, Telegram). Do not publish internal specs or build scripts on the web root. Footer facts and the MIT notice replace separate legal pages.
 
 ## 5. Repository layout
 
@@ -210,12 +210,12 @@ jager/
 ## 7. Site QA checklist (Agent 8)
 
 - Desktop 1366 and mobile 375 for all five pages in both languages: no horizontal scroll, no console errors, no clipped or overlapping text, no unstyled flashes.
-- Countdown ticks every second and targets 2026-12-03 08:01 UTC.
+- Countdown ticks every second and targets 2026-12-02 10:00 UTC (10:00 GMT).
 - Language dropdown: English and French navigate, the other 28 only toast. Works on mobile.
 - Chat sandbox in both languages: recap, "delete 2 and 4" then YES, keep, timer rule, comment sprint, gibberish.
 - Story chapters play, replay and expand in both languages.
 - Drunk mode toggle persists via cookie; tapping text focuses it; reduced motion respected.
-- Every CTA goes to https://github.com/paulfxyz; the Product Hunt button goes to https://www.producthunt.com.
+- Every CTA goes to https://github.com/paulfxyz/jager; the Product Hunt button goes to https://www.producthunt.com.
 - The platform grid shows exactly the 12 Zernio platforms.
 - View the rendered screenshots of every page before shipping.
 

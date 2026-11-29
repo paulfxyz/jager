@@ -18,3 +18,7 @@ Start with `jager doctor`. It checks config, keys and Zernio, and says what to f
 | "something went wrong on my side" | An unexpected error, already logged | `jager export-log`, look for `error` entries, open an issue (no secrets are in the log) |
 
 Still stuck? Open an issue with the output of `jager doctor` and `jager --version`.
+
+## "unable to open database file" or "readonly database" on Linux
+
+The container runs as your user id (1000 by default) so it can write to `./data`. If your id is different (`id -u`), add `JAGER_UID` and `JAGER_GID` to `.env`, run `mkdir -p data`, and `docker compose up -d` again.

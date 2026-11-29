@@ -47,6 +47,7 @@ JAGER_TIMEZONE=Europe/Lisbon
 ### Option A: Docker (recommended)
 
 ```bash
+mkdir -p data                    # owned by you, so the container can write its diary there
 docker compose up -d
 docker compose logs -f           # Ctrl-C to stop watching, Jager keeps running
 ```
@@ -134,7 +135,7 @@ jager doctor
 ## Uninstall
 
 ```bash
-docker compose down -v           # removes the container and ./data is untouched unless you delete it
+docker compose down              # removes the container; ./data is untouched unless you delete it
 rm -rf data                      # the diary (action log) goes too
 ```
 

@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /login.html
 Disallow: /api/
 Sitemap: https://jager.social/sitemap.xml

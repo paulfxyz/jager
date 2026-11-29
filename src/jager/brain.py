@@ -56,6 +56,9 @@ For delete and keep put the list positions in "numbers". If unsure answer {"kind
 Answer with JSON only: {"kind":"...","numbers":[...],"args":{}}"""
 
 
+_LINKS = re.compile(r"(?i)(?:https?://|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|ly|me|app|xyz|social|ru|cn|info|biz|dev|ai)\b\S*")
+
+
 class Brain:
     def __init__(self, settings: Settings, store: Store, transport: httpx.BaseTransport | None = None):
         self.s, self.store = settings, store
@@ -102,7 +105,7 @@ class Brain:
                 continue
             cat = it.get("category") if it.get("category") in CATEGORIES else "other"
             draft = it.get("draft") if isinstance(it.get("draft"), str) else ""
-            draft = re.sub(r"https?://\S+", "", draft).strip()[:MAX_DRAFT]       # no links, ever
+            draft = _LINKS.sub("", draft).strip()[:MAX_DRAFT]                    # no links, ever (www. and bare domains too)
             if cat in {"spam", "troll"}:
                 draft = ""
             out[it["id"]] = (cat, draft)

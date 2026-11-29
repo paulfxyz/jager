@@ -5,7 +5,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-e4ff3a?style=for-the-badge&labelColor=0d0b1f"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-ff2e7e?style=for-the-badge&labelColor=0d0b1f">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-82%20passing-e4ff3a?style=for-the-badge&labelColor=0d0b1f">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-114%20passing-e4ff3a?style=for-the-badge&labelColor=0d0b1f">
   <img alt="Servers of ours" src="https://img.shields.io/badge/servers%20of%20ours-0-ff2e7e?style=for-the-badge&labelColor=0d0b1f">
 </p>
 
@@ -21,7 +21,7 @@
 </p>
 
 > **Jager** is pronounced "Ya-guerr", and yes, it is a pun on the drink. 56 herbs, one stag, zero regrets (until Monday).
-> **Launching on Product Hunt on Thursday 3 December 2026.** Come say hi.
+> **Launching on Product Hunt on Wednesday 2 December 2026, 10:00 GMT.** Come say hi.
 
 ---
 
@@ -129,7 +129,7 @@ Details and threat model: **[docs/SAFETY.md](docs/SAFETY.md)** and [SECURITY.md]
 
 ```text
 src/jager/      the app (every file is commented like a tutorial)
-tests/          82 offline tests, under a second
+tests/          114 offline tests, under a second
 site/           the jager.social website (static, EN + FR)
 docs/           INSTALL, UPDATE, LEARN, SAFETY, CAPABILITIES, CONFIGURATION, COSTS, TROUBLESHOOTING...
 prompts/        Markdown prompts to rebuild everything with your own agents

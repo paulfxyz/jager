@@ -62,6 +62,14 @@ def classify_rules(text: str) -> str:
     return "reply"
 
 
+def _clamp(value, default: int, lo: int, hi: int) -> int:
+    """An int from untrusted input (the AI may hand us anything), forced into [lo, hi]."""
+    try:
+        return max(lo, min(hi, int(value)))
+    except (TypeError, ValueError):
+        return default
+
+
 class Jager:
     def __init__(self, settings: Settings, api: SocialAPI, store: Store | None = None, brain: Brain | None = None,
                  send: Callable[[str], None] | None = None, sleep: Callable[[float], None] = time.sleep,
@@ -117,8 +125,15 @@ class Jager:
 
     def notify_recap(self) -> bool:
         """Send the weekly message. True if it went out (False if deferred by quiet hours)."""
-        body = f"{self.t('weekly')}\n{self.recap_text()}\n\n{self.t('weekly_cta')}"
-        return self.notify(body)
+        # The numbered listing only replaces the old one if the message was really DELIVERED. Otherwise "delete 2"
+        # would point at a list the owner never saw (quiet hours, send failure). Audit 0.2.0.
+        with self._lock:
+            posts = self._gather(self._now() - timedelta(days=7))
+            body = f"{self.t('weekly')}\n{self._recap_from(posts)}\n\n{self.t('weekly_cta')}"
+            sent = self.notify(body)
+            if sent:
+                self._store_listing(posts)
+            return sent
 
     # ============================================================ conversation
     def handle(self, text: str) -> list[str]:
@@ -144,6 +159,8 @@ class Jager:
         pend = self.store.current_pending()
         if pend:
             if intent.kind == "yes":
+                if not self.store.claim_pending(pend["id"]):          # lost a race, or it expired this very instant
+                    return [self.t("nothing_pending")]
                 return self._execute(pend)
             # Safety rule 2: anything that is not the confirmation cancels it.
             self.store.close_pending(pend["id"], "cancelled")
@@ -163,6 +180,10 @@ class Jager:
         sprint = self.store.get("sprint")
         handler = getattr(self, f"_i_{intent.kind}", None)
         if sprint and intent.kind in {"send", "edit", "hide", "skip", "delete_comment", "stop"}:
+            # Public replies and hides need the owner's own clear words. An AI guess ("sounds like send?") is not
+            # consent, and an AI-written edit text was never shown to the owner. (Audit 0.2.0.)
+            if intent.source == "ai" and intent.kind in {"send", "edit", "hide"}:
+                return out + [self.t("ai_needs_clear")]
             return out + self._sprint_action(intent, text)
         if handler is None:
             key = "unknown_night" if self._local().hour in (0, 1, 2, 3, 4, 5) else "unknown"
@@ -194,7 +215,13 @@ class Jager:
 
     # ---------------------------------------------------------------- recap
     def _gather(self, since: datetime) -> list[Post]:
-        return list(iter_posts(self.api, since))[:MAX_LISTING]
+        errors: list = []
+        posts = list(iter_posts(self.api, since, errors=errors))[:MAX_LISTING]
+        for acc, exc in errors:
+            self.store.log("recap", "account-failed", account=acc.id, status=exc.status)
+        if errors and not posts:
+            raise errors[0][1]                      # every account failed: say "error", not a cheerful "nothing to clean"
+        return posts
 
     def _store_listing(self, posts: list[Post]) -> None:
         self.store.set("listing", [{"key": p.key, "id": p.id, "account_id": p.account_id, "platform": p.platform,
@@ -213,6 +240,9 @@ class Jager:
     def recap_text(self, days: int = 7) -> str:
         posts = self._gather(self._now() - timedelta(days=days))
         self._store_listing(posts)
+        return self._recap_from(posts)
+
+    def _recap_from(self, posts: list[Post]) -> str:
         if not posts:
             return self.t("recap_none")
         lines = [self.t("recap_head"), *(self._line(i, p) for i, p in enumerate(posts, 1)), "", self.t("recap_foot")]
@@ -223,18 +253,21 @@ class Jager:
 
     def weekly_recap(self) -> str:
         """Library entry point: the Sunday message. Returns the text (and sends it if a channel is wired)."""
-        body = f"{self.t('weekly')}\n{self.recap_text()}\n\n{self.t('weekly_cta')}"
-        self.notify(body)
-        return body
+        with self._lock:
+            posts = self._gather(self._now() - timedelta(days=7))
+            body = f"{self.t('weekly')}\n{self._recap_from(posts)}\n\n{self.t('weekly_cta')}"
+            if self.notify(body):
+                self._store_listing(posts)
+            return body
 
     # --------------------------------------------------------------- deleting
     def _listing(self) -> list[dict]:
         return self.store.get("listing", [])
 
-    def _resolve(self, numbers: list[int]) -> tuple[list[Post], list[str]]:
-        """Numbers from the last listing -> deletable Posts, plus human notes about the ones we skip."""
+    def _resolve(self, numbers: list[int]) -> tuple[list[tuple[int, Post]], list[str]]:
+        """Numbers from the last listing -> deletable (number, Post) pairs, plus notes about the ones we skip."""
         listing, notes, posts = self._listing(), [], []
-        for n in numbers:
+        for n in dict.fromkeys(numbers):                       # "delete 3 3" is one delete, not two (audit 0.2.0)
             if not 1 <= n <= len(listing):
                 notes.append(self.t("bad_number", n=n))
                 continue
@@ -248,16 +281,17 @@ class Jager:
             elif not cap.can(p.platform, "delete_post"):
                 notes.append(cap.why_not(p.platform, "delete_post"))   # honest about what we cannot do
             else:
-                posts.append(p)
+                posts.append((n, p))
         return posts, notes
 
     def _propose_delete(self, numbers: list[int]) -> list[str]:
         if not self._listing():
             return [self.t("need_listing")]
-        posts, notes = self._resolve(numbers)
-        if not posts:
+        pairs, notes = self._resolve(numbers)
+        if not pairs:
             return [*notes, self.t("nothing_deletable")]
-        nums = [n for n in numbers if 1 <= n <= len(self._listing())]
+        nums = [n for n, _p in pairs]                          # show ONLY what will really be deleted
+        posts = [p for _n, p in pairs]
         items = [{"id": p.id, "account_id": p.account_id, "platform": p.platform, "text": p.text,
                   "created": p.created.isoformat()} for p in posts]
         shown = ", ".join(str(n) for n in nums)
@@ -286,7 +320,7 @@ class Jager:
         platforms = sorted({a.platform for a in accounts if cap.can(a.platform, "delete_post")})
         if not platforms:
             return [self.t("rule_nothing")]
-        hours, delay = int(i.args.get("hours", 8)), int(i.args.get("delay_min", 60))
+        hours, delay = _clamp(i.args.get("hours"), 8, 1, 24), _clamp(i.args.get("delay_min"), 60, 1, 24 * 60)
         names = ", ".join(cap.NAMES.get(p, p) for p in platforms)
         summary = self.t("ask_rule", hours=hours, delay=delay, platforms=names)
         pid = self.store.open_pending("rule", {"hours": hours, "delay_min": delay, "platforms": platforms},
@@ -304,7 +338,6 @@ class Jager:
     # ---------------------------------------------------------------- execute
     def _execute(self, pend: dict) -> list[str]:
         """The owner said YES to the open confirmation. Do exactly what was shown, nothing more."""
-        self.store.close_pending(pend["id"], "confirmed")
         self.store.log("confirm", "yes", pending=pend["id"], kind=pend["kind"])
         kind, payload = pend["kind"], pend["payload"]
         if kind == "delete_posts":
@@ -324,7 +357,7 @@ class Jager:
             self._sleep(self.s.batch_pause_s)
 
     def _run_deletes(self, items: list[dict]) -> str:
-        done, failures = 0, []
+        done, failures, gone = 0, [], set()
         for i, r in enumerate(items):
             post = Post(r["id"], r["account_id"], r["platform"], r["text"], datetime.fromisoformat(r["created"]))
             if self.s.dry_run:
@@ -335,13 +368,14 @@ class Jager:
                 self.api.delete_post(post)
                 self.store.log("delete_post", "ok", post=post.key)
                 done += 1
+                gone.add(r["id"])                # ONLY posts that really went away get flagged (audit 0.2.0)
             except ZernioError as exc:
                 self.store.log("delete_post", "failed", post=post.key, status=exc.status, code=exc.code)
                 failures.append(f"{cap.NAMES.get(post.platform, post.platform)}: {exc}")
             self._pace(i)
         # forget deleted entries so the numbers in the list stay honest
         if not self.s.dry_run and done:
-            gone = {r["id"] for r in items}      # flag, never remove: list numbers must not shift under the user's feet
+            # flag, never remove: list numbers must not shift under the user's feet
             self.store.set("listing", [r | {"deleted": True} if r["id"] in gone else r for r in self._listing()])
         left = sum(1 for r in self._listing() if not r.get("deleted"))
         msg = self.t("deleted_dry", n=done) if self.s.dry_run else self.t("deleted", n=done, left=left)
@@ -359,7 +393,8 @@ class Jager:
                 continue
             try:
                 cs = self.api.comments(row["id"], row["account_id"], row["platform"])
-            except ZernioError:
+            except ZernioError as exc:
+                self.store.log("comments", "failed", post=row["id"], status=exc.status)   # no more silent shrugs
                 continue
             found += [c for c in cs if not c.is_own and not c.is_hidden and not self.store.is_handled(c.key)]
             if len(found) >= MAX_SPRINT:
@@ -397,7 +432,8 @@ class Jager:
         for acc in self.api.accounts():
             try:
                 old += [p for p in self.api.posts(acc, datetime.fromtimestamp(0, UTC), 100) if p.created < cutoff]
-            except ZernioError:
+            except ZernioError as exc:
+                self.store.log("cleanup", "failed", account=acc.id, status=exc.status)
                 continue
         old = sorted(old, key=lambda p: p.created)[:MAX_LISTING]
         if not old:

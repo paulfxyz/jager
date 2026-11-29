@@ -60,6 +60,11 @@ class Store:
         if path != ":memory:":
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         self.path = path
+        if path != ":memory:":
+            # Create the file as 0600 BEFORE sqlite touches it, so the WAL/SHM sidecars (which inherit the
+            # main file's mode) are never world-readable, not even for a millisecond. (Audit 0.2.0.)
+            with contextlib.suppress(OSError):
+                os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
         self._lock = threading.RLock()
         # check_same_thread=False: we guard access with our own lock instead.
         self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
@@ -158,9 +163,21 @@ class Store:
         d["payload"] = json.loads(d["payload"])
         return d
 
-    def close_pending(self, pid: int, status: str) -> None:
+    def claim_pending(self, pid: int) -> bool:
+        """Atomically turn an OPEN, unexpired confirmation into 'confirmed'. True only for the one caller who wins.
+
+        A second YES (retry, double tap, two threads) gets False and does nothing: no double deletes, and a
+        confirmation that was cancelled or expired a moment ago can never be resurrected. (Audit 0.2.0.)
+        """
         with self._tx() as db:
-            db.execute("UPDATE pending SET status=? WHERE id=?", (status, pid))
+            cur = db.execute("UPDATE pending SET status='confirmed' WHERE id=? AND status='open' AND expires>=?",
+                             (pid, time.time()))
+            return cur.rowcount == 1
+
+    def close_pending(self, pid: int, status: str) -> None:
+        """Close an OPEN confirmation (cancel/expire). Never rewrites one that is already settled."""
+        with self._tx() as db:
+            db.execute("UPDATE pending SET status=? WHERE id=? AND status='open'", (status, pid))
 
     # --------------------------------------------------------------- rules
     def add_rule(self, starts: float, ends: float, delay_s: int, platforms: list[str]) -> int:
@@ -169,9 +186,13 @@ class Store:
                              (starts, ends, delay_s, json.dumps(platforms), time.time()))
             return int(cur.lastrowid)
 
-    def active_rules(self) -> list[dict]:
-        """Rules whose window has not fully passed (plus the delay, so late deletes still happen)."""
-        now = time.time()
+    def active_rules(self, now: float | None = None) -> list[dict]:
+        """Rules whose window has not fully passed (plus the delay, so late deletes still happen).
+
+        ``now`` is injectable so tests and the scheduler share ONE clock (audit 0.2.0: a test that quietly read
+        the wall clock started failing the day after it was written).
+        """
+        now = time.time() if now is None else now
         with self._lock:
             rows = self._db.execute("SELECT * FROM rules WHERE active=1 AND ends+delay_s+3600>?", (now,)).fetchall()
         out = []
@@ -180,6 +201,10 @@ class Store:
             d["platforms"] = json.loads(d["platforms"])
             out.append(d)
         return out
+
+    def rule_is_active(self, rule_id: int) -> bool:
+        with self._lock:
+            return self._db.execute("SELECT 1 FROM rules WHERE id=? AND active=1", (rule_id,)).fetchone() is not None
 
     def stop_rules(self) -> int:
         with self._tx() as db:

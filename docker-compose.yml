@@ -6,6 +6,9 @@ services:
     image: jager:local
     container_name: jager
     restart: unless-stopped
+    # Run as YOUR user so the ./data bind mount is writable on a fresh Linux install (audit 0.2.0). The image still
+    # works without this; on Docker Desktop (macOS/Windows) the defaults are fine. Override in .env if your id is not 1000.
+    user: "${JAGER_UID:-1000}:${JAGER_GID:-1000}"
     env_file: .env
     ports:
       # Loopback only. Zernio must reach you through a tunnel or reverse proxy
