@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com), versioning: [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Site
+- The website now speaks all 31 languages in the selector, each on its own clean slug (`/de/`, `/ja/setup/`, ...), with right-to-left layout for Arabic, Urdu, Persian and Hebrew, a social image per language, and hreflang for every page. Translations were drafted with OpenRouter models from a proofread English and French source. The strings and their translations live in `i18n/site-strings.json`; corrections are welcome as pull requests.
+- English and French copy proofread and tightened; the hero is calmer (no blurred subline).
+
 ## [0.2.0] - 2026-11-29 ("Hangover")
 
 Audited by three frontier models (Claude Fable 5.2, GPT-6.2 Astra, Gemini 4 Neon) through OpenRouter, then triaged by hand. Full report: [docs/AUDIT.md](docs/AUDIT.md). 114 tests, up from 82.

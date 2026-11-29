@@ -22,7 +22,7 @@
 
   /* language */
   const FR = document.documentElement.lang === 'fr';
-  const T = (en, fr) => FR ? fr : en;
+  const T = (en, fr) => (window.JAGER_I18N && window.JAGER_I18N[en]) || (FR ? fr : en);   /* strings come from the build-time dictionary in the page head */
   const lb = $('#langBtn'), ll = $('#langList');
   if (lb) {
     const close = () => { ll.hidden = true; lb.setAttribute('aria-expanded', 'false'); };

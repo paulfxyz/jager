@@ -354,4 +354,23 @@ html:not(.no-drunk) .drunk:not(.sober):hover{filter:blur(2.5px)}
 .cks{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
 .ck{font-family:var(--f-m);font-size:.6rem;text-transform:uppercase;border:2px solid var(--ink);border-radius:99px;padding:.15em .55em;background:#fff;color:var(--ink)}
 .ck.y{background:#d8ffb0}.ck.n{background:#ffd3e6}
-.skip{position:absolute;left:-999px;top:8px;z-index:100;background:#e4ff3a;color:#07061a;padding:8px 14px;border-radius:8px;font-weight:700}.skip:focus{left:8px}
+.skip{position:absolute;left:8px;top:8px;transform:translateY(-300%);z-index:100;background:#e4ff3a;color:#07061a;padding:8px 14px;border-radius:8px;font-weight:700}.skip:focus{transform:none}
+/* ---- languages: non-Latin scripts need their own typography (joined letters must not be tracked or uppercased) ---- */
+:is(html[lang=zh],html[lang=hi],html[lang=ar],html[lang=bn],html[lang=ru],html[lang=ur],html[lang=ja],html[lang=mr],html[lang=te],html[lang=ta],html[lang=ko],html[lang=th],html[lang=gu],html[lang=fa],html[lang=uk],html[lang=yue],html[lang=pa],html[lang=he]) :is(body,h1,h2,h3,h4,p,a,span,button,li,summary,b,i,input,.sub,.big,.btn,.stk,.mono,.serif){letter-spacing:0!important;text-transform:none!important;word-spacing:normal}
+html[lang=zh] body,html[lang=yue] body{font-family:var(--f-d),"PingFang SC","PingFang HK","Microsoft YaHei","Noto Sans CJK SC","Noto Sans CJK TC",sans-serif}
+html[lang=ja] body{font-family:var(--f-d),"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif}
+html[lang=ko] body{font-family:var(--f-d),"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif}
+html[lang=ar] body,html[lang=ur] body,html[lang=fa] body{font-family:var(--f-d),"Noto Sans Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif}
+html[lang=he] body{font-family:var(--f-d),"Noto Sans Hebrew","Arial Hebrew","Segoe UI",sans-serif}
+html[lang=hi] body,html[lang=mr] body{font-family:var(--f-d),"Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",sans-serif}
+html[lang=bn] body{font-family:var(--f-d),"Noto Sans Bengali","Kohinoor Bangla","Nirmala UI",sans-serif}
+html[lang=ta] body{font-family:var(--f-d),"Noto Sans Tamil","Tamil Sangam MN","Nirmala UI",sans-serif}
+html[lang=te] body{font-family:var(--f-d),"Noto Sans Telugu","Telugu Sangam MN","Nirmala UI",sans-serif}
+html[lang=gu] body{font-family:var(--f-d),"Noto Sans Gujarati","Gujarati Sangam MN","Nirmala UI",sans-serif}
+html[lang=pa] body{font-family:var(--f-d),"Noto Sans Gurmukhi","Gurmukhi Sangam MN","Nirmala UI",sans-serif}
+html[lang=th] body{font-family:var(--f-d),"Noto Sans Thai","Thonburi","Leelawadee UI",sans-serif}
+/* ---- right-to-left (Arabic, Urdu, Persian, Hebrew) ---- */
+html[dir=rtl] .hero .grid,html[dir=rtl] .try-grid{direction:rtl}
+html[dir=rtl] .chat,html[dir=rtl] .phone,html[dir=rtl] pre,html[dir=rtl] code,html[dir=rtl] .cd,html[dir=rtl] .hud{direction:ltr}
+html[dir=rtl] .lang-list{left:0;right:auto}
+html[dir=rtl] .tick,html[dir=rtl] .tick .tr{direction:ltr}
