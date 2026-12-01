@@ -8,7 +8,7 @@ Give this file to an orchestrator agent (Claude Code, Codex, Perplexity Computer
 
 **Jager** (pronounced "Ya-guerr", a pun on Jägermeister) is a free, open-source (MIT) buddy that lives in your WhatsApp or Telegram. It tells you what you posted, deals with the public comments under your posts, and runs short "sprints" that clean up after you.
 
-- Tagline: **Post drunk. Wake up clean.**
+- Tagline: **Clean up your late-night posts from WhatsApp or Telegram.**
 - Home: https://jager.social. Sister project of Iris (https://iris.online) and Digital Spot (https://digital.spot).
 - Operator and copyright holder: **Enki Ltd**, company number 2067348138, 14 Antim I Street, fl. 1 & 2, Sofia, Bulgaria, contact ask@jager.social.
 - Licence: MIT. There is no signup, no login, no pricing, no hosted backend and no "coming soon". The user runs Jager themselves.
@@ -143,14 +143,13 @@ Bold, different, neo-brutalist, nocturnal. The page is one night, from 21:00 to 
 - **Shapes:** thick 3px ink borders, hard offset shadows (6 to 8px in pink, acid or ink), rotated stickers, pill chips, tilted phone mockup with a pink hard shadow.
 - **Fixed HUD:** a small clock (21:00 to 09:00 as you scroll) with a moon that turns into a sun, plus a thin scroll progress bar under the nav.
 - **Paw cursor:** a custom paw-print cursor via a CSS data URI (fallback to the default cursor on touch devices).
-- **Drunk text:** body copy in the hero and story is blurred and wobbly ("drunk"); tapping or clicking it makes it sharp ("sober"). A footer toggle "Drunk mode: ON/OFF" stores the choice in a cookie. A mono hint under the hero reads "blurry? that's you at 2 AM. tap the text to focus." Respect `prefers-reduced-motion`.
 - **Motion:** reveal-on-scroll, a ticker band, a rotating hero line ("Tonight's mistake: texting your ex / quote-tweeting your boss / rating a kebab shop one star / ..."), and a sticky phone in the story section.
 - **Accessibility:** real contrast, focus states, `lang` attribute, reduced-motion fallback, no horizontal scroll at 375px.
 
 ### 4.2 Pages and sections (home, in order)
 
 1. **Nav:** logo "jager." with a pink dot, links What is it, The night, Try it, Setup, FAQ; language dropdown; MIT badge; acid GitHub button. Mobile: burger menu; the language list becomes a fixed full-width sheet.
-2. **Hero:** badges (Free, MIT licence, "0 servers of ours"); headline "POST DRUNK. WAKE UP *clean.*"; blurred subline (free open-source buddy in WhatsApp or Telegram); buttons "View on GitHub" and "What is this?"; a Product Hunt pill with a live countdown to Wednesday 2 December 2026, 10:00 GMT; tilted phone with a WhatsApp/Telegram skinned chat that plays a short scripted conversation; a rotating MIT sticker.
+2. **Hero:** badges (Free, MIT licence, "0 servers of ours"); headline "CLEAN UP YOUR LATE-NIGHT POSTS *from WhatsApp or Telegram*"; subline (free open-source buddy in WhatsApp or Telegram); buttons "View on GitHub" and "What is this?"; a Product Hunt pill with a live countdown to Wednesday 2 December 2026, 10:00 GMT; tilted phone with a WhatsApp/Telegram skinned chat that plays a short scripted conversation; a rotating MIT sticker.
 3. **Ticker:** Free, MIT licensed, Bring your own keys, WhatsApp, Telegram, Weekly sprints, No signup, Open source.
 4. **What is Jager?** (cream): one-paragraph explainer; three problem cards (the 2 AM post, the comment pile-up, the archive anxiety); who it is for chips (Creators, Founders, Community managers, Job seekers, Night owls); a "never" list (never posts for you, never deletes without a sprint or your OK, never sees your passwords, never stores your data on our servers); comparison table Jager vs a social dashboard (where you use it, deleting, comments, who runs it, price).
 5. **One night with Jager** (story): sticky phone beside four chapters timed 21:00, 23:30, 02:00, 09:00 (plug in the keys, start a night sprint, go be a menace, the morning recap). Each chapter has a replay button and a "More details" disclosure. WhatsApp/Telegram preview toggle.
@@ -161,8 +160,8 @@ Bold, different, neo-brutalist, nocturnal. The page is one night, from 21:00 to 
 10. **Product Hunt launch** (dark): "Wednesday the 2nd. Mark it." Big countdown (days, hours, minutes, seconds, ticking every second), a three-step timeline (Now: open source, MIT, public repo; Wed 2 Dec 2026: Product Hunt launch; After: your sprints, your translations, your pull requests), buttons GitHub and Product Hunt.
 11. **MIT / take it:** outlined "MIT" word, "Take it. Change it. Ship it.", a terminal card (`git clone`, `cp .env.example .env`, `docker compose up -d`), a line that English and French are available and 28 more languages are waiting.
 12. **FAQ** (cream, `details` elements): is it really free, how do I connect accounts, can I use it in my own stack, when do you launch, chat vs dashboard, what the AI sees, which languages, safety of deletes, which platforms.
-13. **Closer:** "Sober up, *cyber.*" with GitHub button.
-14. **Footer** (same pattern as iris.online and digital.spot): "© 2026 Enki Ltd. Released under the MIT License", company number, address, ask@jager.social, drunk-mode toggle, sister-project line (Iris, Digital Spot), disclaimer (software as is, trademarks belong to their owners, not affiliated with Jägermeister, Zernio, WhatsApp, Telegram or Meta, "Please drink and post responsibly").
+13. **Closer:** "Go clean up *your timeline.*" with GitHub button.
+14. **Footer** (same pattern as iris.online and digital.spot): "© 2026 Enki Ltd. Released under the MIT License", company number, address, ask@jager.social, sister-project line (Iris, Digital Spot), disclaimer (software as is, trademarks belong to their owners, not affiliated with Jägermeister, Zernio, WhatsApp, Telegram or Meta, "Please drink and post responsibly").
 
 **Setup page:** four steps (Zernio key, pick channel WhatsApp or Telegram, AI key, run it with `.env` and Docker), a "Before you start" checklist, a "What happens when you message Jager" flow, "Other ways to run it" (Python import and prompt download), cost note, MIT note, contribute note, closer.
 
@@ -214,7 +213,6 @@ jager/
 - Language dropdown: English and French navigate, the other 28 only toast. Works on mobile.
 - Chat sandbox in both languages: recap, "delete 2 and 4" then YES, keep, timer rule, comment sprint, gibberish.
 - Story chapters play, replay and expand in both languages.
-- Drunk mode toggle persists via cookie; tapping text focuses it; reduced motion respected.
 - Every CTA goes to https://github.com/paulfxyz/jager; the Product Hunt button goes to https://www.producthunt.com.
 - The platform grid shows exactly the 12 Zernio platforms.
 - View the rendered screenshots of every page before shipping.

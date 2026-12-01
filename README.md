@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="jager. Post drunk. Wake up clean." width="100%">
+  <img src="docs/img/banner.svg" alt="jager. Clean up your late-night posts from WhatsApp or Telegram." width="100%">
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <img alt="Servers of ours" src="https://img.shields.io/badge/servers%20of%20ours-0-ff2e7e?style=for-the-badge&labelColor=0d0b1f">
 </p>
 
-<h3 align="center">A free, open-source buddy in your WhatsApp or Telegram that tells you what you posted,<br>deals with your public comments and cleans up after your 2 AM self.</h3>
+<h3 align="center">Clean up your late-night posts from WhatsApp or Telegram.<br>A free, open-source buddy that tells you what you posted and deals with your public comments.</h3>
 
 <p align="center">
   <a href="https://jager.social">Website</a> ·

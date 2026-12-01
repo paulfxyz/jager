@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "jager"
 version = "0.2.1"
-description = "Post drunk. Wake up clean. A free, open-source buddy for your public comments, in WhatsApp or Telegram."
+description = "Clean up your late-night posts from WhatsApp or Telegram. A free, open-source buddy for your public comments."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Enki Ltd", email = "ask@jager.social" }]

@@ -76,7 +76,7 @@ def _doctor() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="jager", description="Post drunk. Wake up clean.")
+    p = argparse.ArgumentParser(prog="jager", description="Clean up your late-night posts from WhatsApp or Telegram.")
     p.add_argument("--version", action="version", version=f"jager {__version__}")
     sub = p.add_subparsers(dest="cmd")
     d = sub.add_parser("demo", help="talk to Jager offline (fake Zernio, no keys)")

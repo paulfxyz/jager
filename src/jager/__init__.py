@@ -1,4 +1,4 @@
-"""Jager: post drunk, wake up clean.
+"""Jager: clean up your late-night posts from WhatsApp or Telegram.
 
 A small, open-source (MIT) buddy that lives in your WhatsApp or Telegram,
 tells you what you posted, deals with public comments and runs cleanup sprints.

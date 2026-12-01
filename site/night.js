@@ -1,7 +1,6 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement; root.classList.add('js');
-  try { if (document.cookie.indexOf('jagerDrunk=off') > -1) root.classList.add('no-drunk'); } catch (e) { }
   const toast = (t, ms = 2600) => { const el = $('#toast'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); };
 
   /* reveal */
@@ -44,11 +43,6 @@
     $$('[data-local]').forEach(el => { try { el.textContent = el.dataset.pre + ': ' + new Intl.DateTimeFormat(document.documentElement.lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date(target)); } catch (e) { /* old browser: stay quiet */ } });
     if (Date.now() >= target) cds.forEach(c => { c.innerHTML = '<a class="btn" href="https://www.producthunt.com/" rel="noopener">' + T('Live on Product Hunt. Come upvote.', 'En ligne sur Product Hunt. Viens voter.') + '</a>'; });
   }
-
-  /* drunk text */
-  $$('.drunk').forEach(el => { el.setAttribute('tabindex', '0'); el.title = T('Tap to sober up', 'Touche pour dessoûler'); const s = () => { if (!el.classList.contains('sober')) { el.classList.add('sober'); if (!s.once) { s.once = 1; toast(T('Focused. Tap any blurry text to read it.', 'Net. Touche un texte flou pour le lire.')); } } }; el.addEventListener('click', s); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s(); } }); });
-  const dt = $('#drunkToggle');
-  if (dt) { const paint = () => { const on = !root.classList.contains('no-drunk'); dt.setAttribute('aria-pressed', on); $('b', dt).textContent = on ? 'ON' : 'OFF'; }; dt.addEventListener('click', () => { const off = root.classList.toggle('no-drunk'); document.cookie = 'jagerDrunk=' + (off ? 'off' : 'on') + ';path=/;max-age=31536000;SameSite=Lax'; paint(); toast(off ? T('Drunk mode off. Everything is sharp.', 'Mode ivre désactivé. Tout est net.') : T('Drunk mode on. Squint.', 'Mode ivre activé. Plisse les yeux.')); }); paint(); }
 
   /* hero word rotator */
   const rot = $('#rot'); if (rot) { const L = rot.dataset.list.split('|'); let i = 0; setInterval(() => { i = (i + 1) % L.length; rot.textContent = L[i]; }, 2600); }
