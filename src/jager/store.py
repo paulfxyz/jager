@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS log (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, kind TEXT NOT NULL,
     status TEXT NOT NULL, detail TEXT NOT NULL);
 -- The log is a diary written in permanent marker: no edits, no deletions.
+-- The database itself enforces this with triggers, so even a bug in our own code
+-- (or a curious contributor) cannot quietly rewrite history.
 CREATE TRIGGER IF NOT EXISTS log_no_update BEFORE UPDATE ON log
 BEGIN SELECT RAISE(ABORT, 'the action log is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS log_no_delete BEFORE DELETE ON log

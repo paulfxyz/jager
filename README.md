@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="jager. Clean up your late-night posts from WhatsApp or Telegram." width="100%">
+  <img src="docs/img/hero.png" alt="Jager: clean up your late-night posts from WhatsApp or Telegram. A chat where you ask to delete last night's posts and answer YES." width="100%">
 </p>
 
 <p align="center">
@@ -24,6 +24,31 @@
 > **Launching on Product Hunt on Wednesday 2 December 2026, 10:00 GMT.** Come say hi.
 
 ---
+
+## Why Jager exists
+
+Everyone has posted something at 2 AM that their 9 AM self would not sign. Old posts also get read: by recruiters, landlords, dates and the occasional ex. Cleaning them up by hand means opening a dozen apps, scrolling for hours and hoping you find everything.
+
+Jager turns that into a conversation. You already have a chat open. Ask in plain words, read a numbered list, answer YES. That is the whole interface.
+
+## Cheat sheet: what you can say
+
+| You type | What happens |
+|---|---|
+| `what did I post this week?` | A numbered recap across all connected networks |
+| `delete 2 and 4` / `delete all` | Jager asks for confirmation, then deletes |
+| `YES` | Confirms the pending delete (anything else cancels it) |
+| `delete everything I post tonight, an hour after I post it` | Starts the night shift: every new post gets a timer |
+| `comments` | Starts a comment sprint, one comment at a time |
+| `send`, `edit`, `hide`, `delete`, `skip` | Your choices during a sprint |
+| `stop` | Ends the sprint |
+| `help` | Lists everything above, in your language |
+
+Messages in French work too ("supprime 2 et 4", "oui"). When your rules do not understand a message, the optional AI brain tries, and it can never produce a YES on your behalf.
+
+## Which networks can he clean?
+
+Jager covers 12 networks through Zernio: X, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Google Business and Snapchat. Each network decides what an app may do, so Jager checks a capability table before acting and tells you honestly when something is impossible (for example, Instagram does not allow deleting posts through the API). The full table, with sources, is in **[docs/CAPABILITIES.md](docs/CAPABILITIES.md)**.
 
 ## What he does
 
@@ -50,7 +75,7 @@ jager > Done. 2 post(s) deleted for good. 3 left in the list.
 | **Comment sprints** | Comments served one at a time: send a draft, edit, hide, delete, skip. Questions first, spam last. |
 | **Weekly reminder** | Sunday, your timezone, quiet hours respected: "here is your week, want a sprint?" |
 | **Honest about limits** | Instagram does not let apps delete posts. Jager says so instead of failing at 2 AM. |
-| **English and French** | Add a language by copying one column. |
+| **English and French** | The app speaks both. Add a language by copying one column. The website is available in 31 languages. |
 
 ## Try him in 10 seconds (no keys, no risk)
 
@@ -130,11 +155,23 @@ Details and threat model: **[docs/SAFETY.md](docs/SAFETY.md)** and [SECURITY.md]
 ```text
 src/jager/      the app (every file is commented like a tutorial)
 tests/          114 offline tests, under a second
-site/           the jager.social website (static, EN + FR)
+site/           the jager.social website (static, 31 languages)
 docs/           INSTALL, UPDATE, LEARN, SAFETY, CAPABILITIES, CONFIGURATION, COSTS, TROUBLESHOOTING...
 prompts/        Markdown prompts to rebuild everything with your own agents
 examples/       three small runnable scripts
 ```
+
+## FAQ
+
+**Is it really free?** Yes. Jager is MIT-licensed and costs nothing. You pay Zernio and, optionally, OpenRouter directly for what you use. The AI brain is capped at $0.50 per day by default.
+
+**Can Jager delete something by accident?** Not on his own. Every delete needs a YES from the owner within 10 minutes, dry run is the default, and every action goes into an append-only log.
+
+**Who can talk to him?** Only the owner you configure. Everybody else is logged and ignored. With no owner configured, nobody gets in.
+
+**Where does my data go?** Nowhere new. Jager runs on your machine with your keys. There are no servers of ours in the middle, no account and no analytics.
+
+**Can I rebuild or extend him?** Yes. Read [docs/LEARN.md](docs/LEARN.md) for a guided tour, then add a sprint or a language. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
 
@@ -142,4 +179,4 @@ Add a sprint, fix a bug, translate a joke. Read [CONTRIBUTING.md](CONTRIBUTING.m
 
 ## License
 
-[MIT](LICENSE), copyright Enki Ltd. Use it, change it, sell it, host it for friends. Jager is a sister project of [Iris](https://iris.online) and [Digital Spot](https://digital.spot). Not affiliated with Jägermeister, Zernio, WhatsApp, Telegram or Meta. Please drink and post responsibly.
+[MIT](LICENSE), copyright Enki Ltd. Use it, change it, sell it, host it for friends. Jager is a sister project of [Iris](https://iris.online) and [Digital Spot](https://digital.spot). Not affiliated with Jägermeister, Zernio, WhatsApp, Telegram or Meta.

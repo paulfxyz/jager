@@ -181,6 +181,9 @@ class ZernioClient:
         raise last or ZernioError("request failed")
 
     def _backoff(self, attempt: int, retry_after: str | None) -> None:
+        # Exponential backoff in one line: wait 0.5s, 1s, 2s, 4s... capped at 8s.
+        # If the server says "Retry-After", it knows its own load better than we do.
+        # Lesson: retries without a delay are just a politer-looking denial of service.
         if retry_after and retry_after.isdigit():
             delay = min(float(retry_after), 30.0)                            # trust the server, within reason
         else:

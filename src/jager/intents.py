@@ -61,6 +61,8 @@ NO = {"no", "n", "nope", "cancel", "non", "annule", "abort", "nah"}   # note: "s
 
 def parse(text: str) -> Intent:
     """Rules-only parser. Always returns an Intent (``unknown`` when it has no idea)."""
+    # Teaching note: rules before AI. A regex costs nothing, answers in microseconds and
+    # behaves the same every time. We only ask a model when the rules shrug (see core.py).
     raw = text[:MAX_INPUT]
     t = _norm(raw)
     nums = numbers_in(t)

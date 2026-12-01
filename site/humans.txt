@@ -6,4 +6,4 @@ Company: Enki Ltd, Sofia, Bulgaria
 Zernio for the social API. Jägermeister for the pun, the vibes, and absolutely nothing else (we are not affiliated, please do not sue).
 
 /* SITE */
-Static HTML, one CSS file, one JS file, zero trackers. Squint at the blurry text. Tap it to sober up.
+Static HTML, one CSS file, one JS file, zero trackers. Squint at the night sky and say hi to the moon.
