@@ -29,5 +29,5 @@ Reading order for the curious (each file is heavily commented):
 from .config import ConfigError, Settings
 from .core import Jager
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 __all__ = ["Jager", "Settings", "ConfigError", "__version__"]

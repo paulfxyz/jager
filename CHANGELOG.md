@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com), versioning: [SemVer](https://semver.org).
 
+## [0.2.2] - 2026-12-01 ("Clean timeline")
+
+### Site
+- New tagline everywhere: "Clean up your late-night posts from WhatsApp or Telegram". The drunk-mode toggle, its code and the related jokes are gone.
+- The 13 changed strings were re-translated into all 29 other languages (OpenRouter, checked against the English HTML structure), and the per-language social images use the new tagline. `i18n/site-strings.json` is updated.
+
+### Docs
+- README: new hero image (`docs/img/hero.png`), a "Why Jager exists" section, a cheat sheet of chat commands, the supported-networks summary and an FAQ.
+- A few extra teaching comments in `zernio.py`, `intents.py` and `store.py`.
+
 ## [0.2.1] - 2026-11-29 ("Lingua franca")
 
 ### Site
